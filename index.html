@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft — Блоковое испытание</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--panel:#c6c6c6;--inner:#8b8b8b;--white:#fff;--shadow:#555;--ink:#252525;--blue:#667f9c;--green:#55d12b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;color:#fff}
+body{font-family:'VT323',monospace;font-size:25px;background:#182027;overflow-x:hidden}
+button{font:inherit;cursor:pointer}
+#world{position:fixed;inset:0;width:100%;height:100%;z-index:-2;image-rendering:pixelated}
+body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,15,20,.48),rgba(8,12,17,.76))}
+.wrap{width:min(980px,94vw);margin:0 auto;padding:24px 0 42px}
+.brand{text-align:center;margin:8px 0 22px;text-shadow:3px 3px #222}
+.brand h1{font:clamp(15px,3vw,25px)/1.7 'Press Start 2P',monospace;margin:0;color:#fff;text-shadow:3px 3px #333,5px 5px #111}
+.brand p{margin:9px 0 0;color:#ddd;font-size:27px}
+.panel{background:var(--panel);color:var(--ink);border:4px solid;border-color:var(--white) var(--shadow) var(--shadow) var(--white);box-shadow:0 0 0 3px #222,0 12px 0 rgba(0,0,0,.4);padding:12px}
+.panel-inner{background:var(--inner);border:3px solid;border-color:#555 #eee #eee #555;padding:clamp(14px,3vw,28px)}
+.screen{display:none}.screen.active{display:block;animation:pop .25s steps(3)}
+@keyframes pop{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}
+h2{font:clamp(12px,2.1vw,17px)/1.8 'Press Start 2P',monospace;text-align:center;margin:0 0 18px;text-shadow:2px 2px #333;color:#fff}
+p{line-height:1.25}
+.start-layout{display:grid;grid-template-columns:1fr 180px;gap:22px;align-items:center}
+.hero-copy{text-align:center}.hero-copy p{font-size:30px;color:#f1f1f1;margin:10px auto 20px;max-width:570px}
+.character-stage{display:flex;justify-content:center;align-items:center;min-height:170px}
+.character-stage img,.mob img{width:128px;height:160px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(5px 5px 0 rgba(0,0,0,.3))}
+.character-select{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:15px 0 20px}
+.mc-btn{color:#fff;background:linear-gradient(#8b8b8b,#666);border:3px solid;border-color:#ddd #333 #333 #ddd;box-shadow:inset 0 0 0 1px #aaa,0 4px #222;text-shadow:2px 2px #333;padding:10px 15px;min-height:46px;transition:filter .12s,transform .12s}
+.mc-btn:hover,.mc-btn:focus-visible{background:linear-gradient(#829bb6,#586f89);filter:brightness(1.13);outline:2px solid #fff;outline-offset:2px}
+.mc-btn:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px #aaa,0 1px #222}
+.mc-btn.selected{background:linear-gradient(#819d71,#4e7045);outline:2px solid #e8f4dc}
+.primary{font:12px 'Press Start 2P',monospace;line-height:1.8;padding:12px 18px;display:block;margin:16px auto 6px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;color:#fff;text-shadow:2px 2px #333;font-size:27px}
+.hearts{letter-spacing:4px;color:#f34d4d;font-size:28px;text-shadow:2px 2px #5b1010}
+.hearts .lost{color:#393939;filter:grayscale(1)}
+.xp-wrap{height:13px;background:#202020;border:2px solid #111;padding:2px;margin-bottom:18px;box-shadow:inset 0 1px #555}
+.xp-bar{height:100%;width:0;background:linear-gradient(#9bff54,#3b9b19);transition:width .35s steps(8);box-shadow:0 0 5px #6dff32}
+.question-row{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}
+.mob{display:flex;justify-content:center;align-items:center;min-height:140px}
+.mob img{width:105px;height:130px}
+.speech{background:#626262;border:3px solid;border-color:#333 #ddd #ddd #333;padding:15px;min-height:100px;display:flex;align-items:center;font-size:30px;line-height:1.25;color:#fff;text-shadow:2px 2px #333}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.answer{text-align:left;min-height:58px;font-size:27px;padding:8px 12px}
+.answer:disabled{cursor:default;opacity:.9}
+.answer.correct{background:linear-gradient(#6f9d55,#426b32);outline:2px solid #caffb1}
+.answer.wrong{background:linear-gradient(#a75d5d,#713b3b);outline:2px solid #ffb1b1}
+.feedback{min-height:34px;text-align:center;color:#fff;font-size:26px;margin:12px 0 0;text-shadow:2px 2px #333}
+.next-row{text-align:center;margin-top:8px}
+.small-note{text-align:center;color:#ddd;font-size:22px}
+.result{text-align:center}
+.rank{font:clamp(14px,2.5vw,20px)/1.7 'Press Start 2P',monospace;color:#ffe66a;text-shadow:3px 3px #664b00;margin:18px 0}
+.score{font-size:34px}
+.result-mob{display:flex;justify-content:center;margin:8px auto}
+.result-mob img{height:130px;width:130px;object-fit:contain;image-rendering:pixelated}
+.footer{text-align:center;color:#ddd;font-size:20px;margin-top:22px;text-shadow:2px 2px #111}
+#particles{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.particle{position:absolute;width:8px;height:8px;image-rendering:pixelated;animation:burst 1.6s ease-out forwards}
+@keyframes burst{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(220deg) scale(.3);opacity:0}}
+@media(max-width:650px){.start-layout{grid-template-columns:1fr}.character-stage{min-height:115px}.character-stage img{height:115px;width:90px}.question-row{grid-template-columns:75px 1fr;gap:8px}.mob img{width:76px;height:105px}.answers{grid-template-columns:1fr}.answer{min-height:48px}.speech{font-size:25px;min-height:120px}.hud{font-size:23px}.brand h1{font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="particles"></div>
+<main class="wrap">
+<header class="brand"><h1>BLOCK QUEST</h1><p>Испытание знаний Minecraft</p></header>
+
+<section id="start" class="screen active panel">
+ <div class="panel-inner">
+  <h2>Готов проверить себя?</h2>
+  <div class="start-layout">
+   <div class="hero-copy">
+    <p>12 вопросов о крафтах, мобах, измерениях и магии. У тебя есть <b>3 сердца</b>. Сколько опыта сумеешь добыть?</p>
+    <div class="character-select" aria-label="Выбери персонажа">
+     <button class="mc-btn selected" data-char="steve">Стив</button>
+     <button class="mc-btn" data-char="alex">Алекс</button>
+    </div>
+    <button id="startBtn" class="mc-btn primary">НАЧАТЬ ИСПЫТАНИЕ</button>
+   </div>
+   <div class="character-stage"><img id="heroImg" alt="Выбранный персонаж" src="https://mc-heads.net/body/Steve/160" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 96%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%2216%22 y=%224%22 width=%2232%22 height=%2228%22 fill=%22%23c68b62%22/%3E%3Crect x=%2216%22 y=%224%22 width=%2232%22 height=%228%22 fill=%22%235b3825%22/%3E%3Crect x=%2212%22 y=%2232%22 width=%2240%22 height=%2236%22 fill=%22%232e6491%22/%3E%3Crect x=%2212%22 y=%2268%22 width=%2218%22 height=%2224%22 fill=%22%23452c20%22/%3E%3Crect x=%2234%22 y=%2268%22 width=%2218%22 height=%2224%22 fill=%22%23452c20%22/%3E%3C/svg%3E'"></div>
+  </div>
+ </div>
+</section>
+
+<section id="quiz" class="screen panel">
+ <div class="panel-inner">
+  <div class="hud"><span id="counter">ВОПРОС 1 / 12</span><span class="hearts" id="hearts">♥ ♥ ♥</span></div>
+  <div class="xp-wrap"><div class="xp-bar" id="xp"></div></div>
+  <div class="question-row">
+   <div class="mob"><img id="mobImg" alt="Моб Minecraft" src="" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 96%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%2212%22 y=%224%22 width=%2240%22 height=%2240%22 fill=%22%235b9b42%22/%3E%3Crect x=%2218%22 y=%2218%22 width=%228%22 height=%228%22 fill=%22%23111%22/%3E%3Crect x=%2238%22 y=%2218%22 width=%228%22 height=%228%22 fill=%22%23111%22/%3E%3Crect x=%2226%22 y=%2230%22 width=%2212%22 height=%228%22 fill=%22%23111%22/%3E%3Crect x=%2212%22 y=%2244%22 width=%2240%22 height=%2232%22 fill=%22%235b9b42%22/%3E%3Crect x=%2212%22 y=%2276%22 width=%2216%22 height=%2218%22 fill=%22%233b6e2b%22/%3E%3Crect x=%2236%22 y=%2276%22 width=%2216%22 height=%2218%22 fill=%22%233b6e2b%22/%3E%3C/svg%3E'"></div>
+   <div class="speech" id="questionText" aria-live="polite"></div>
+  </div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+  <div class="next-row"><button id="nextBtn" class="mc-btn" hidden>ДАЛЬШЕ ▶</button></div>
+ </div>
+</section>
+
+<section id="result" class="screen panel">
+ <div class="panel-inner result">
+  <h2>Испытание завершено!</h2>
+  <div class="result-mob"><img id="resultImg" alt="Твой персонаж" src="https://mc-heads.net/body/Steve/160" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 96%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%2216%22 y=%224%22 width=%2232%22 height=%2228%22 fill=%22%23c68b62%22/%3E%3Crect x=%2216%22 y=%224%22 width=%2232%22 height=%228%22 fill=%22%235b3825%22/%3E%3Crect x=%2212%22 y=%2232%22 width=%2240%22 height=%2236%22 fill=%22%232e6491%22/%3E%3Crect x=%2212%22 y=%2268%22 width=%2218%22 height=%2224%22 fill=%22%23452c20%22/%3E%3Crect x=%2234%22 y=%2268%22 width=%2218%22 height=%2224%22 fill=%22%23452c20%22/%3E%3C/svg%3E'"></div>
+  <div class="rank" id="rank">АЛМАЗНЫЙ МАСТЕР</div>
+  <div class="score" id="score"></div>
+  <p id="resultMessage"></p>
+  <button id="restartBtn" class="mc-btn primary">ПРОЙТИ ЗАНОВО</button>
+ </div>
+</section>
+<div class="footer">Собери знания. Добудь славу. Не падай в лаву.</div>
+</main>
+<script>
+const questions=[
+ {q:"Какой предмет нужен, чтобы активировать портал в Энд?",a:["Око Эндера","Огненный заряд","Слеза гаста","Кристалл Энда"],c:0,m:"https://minecraft.wiki/images/Ender_Eye_JE2_BE2.png",why:"Око Эндера вставляют в пустые рамки портала и используют для поиска крепости."},
+ {q:"Что получится при смешивании воды и лавы, если лава течёт в воду?",a:["Обсидиан","Булыжник","Камень","Базальт"],c:1,m:"https://minecraft.wiki/images/Cobblestone.png",why:"Текущая лава, попадая в воду, обычно превращается в булыжник."},
+ {q:"Какой моб взрывается рядом с игроком и боится кошек?",a:["Зомби","Крипер","Скелет","Слизень"],c:1,m:"https://minecraft.wiki/images/Creeper face.png",why:"Криперы избегают кошек и оцелотов."},
+ {q:"Из чего создаётся стол зачаровывания?",a:["4 обсидиана, 2 алмаза, книга","4 обсидиана, 4 алмаза","3 обсидиана, 2 алмаза, книга","2 обсидиана, 2 алмаза, 2 книги"],c:0,m:"https://minecraft.wiki/images/Enchanting_Table.gif",why:"Для стола нужны четыре блока обсидиана, два алмаза и одна книга."},
+ {q:"Какой ресурс нужен для варочной стойки?",a:["Железный слиток","Огненный стержень","Медный слиток","Порох"],c:1,m:"https://minecraft.wiki/images/Brewing_Stand.gif",why:"Варочная стойка создаётся из огненного стержня и трёх булыжников."},
+ {q:"Что делает компаратор редстоуна?",a:["Увеличивает скорость вагонетки","Сравнивает или вычитает силу сигнала","Создаёт импульс при касании","Передаёт сигнал через воду"],c:1,m:"https://minecraft.wiki/images/Redstone_Comparator.png",why:"Компаратор сравнивает два сигнала или работает в режиме вычитания."},
+ {q:"Какой эффект даёт золотое яблоко?",a:["Невидимость","Ночное зрение","Поглощение и регенерацию","Скорость"],c:2,m:"https://minecraft.wiki/images/Golden_Apple.png",why:"Обычное золотое яблоко даёт поглощение и регенерацию."},
+ {q:"Какой моб охраняет древний город?",a:["Вардэн","Разоритель","Поборник","Хоглин"],c:0,m:"https://minecraft.wiki/images/Warden.gif",why:"Вардэн появляется в глубокой тьме и реагирует на вибрации и запах."},
+ {q:"Чем можно починить элитры на наковальне?",a:["Кожей","Панцирем черепахи","Фантомной мембраной","Нитью"],c:2,m:"https://minecraft.wiki/images/Phantom_Membrane.png",why:"Фантомные мембраны восстанавливают прочность элитр."},
+ {q:"Какой блок нужен для создания маяка?",a:["Плачущий обсидиан","Звезда Незера","Якорь возрождения","Сердце моря"],c:1,m:"https://minecraft.wiki/images/Beacon.gif",why:"В центре рецепта маяка находится звезда Незера."},
+ {q:"Как получить пурпурный блок (Purpur) в обычном выживании?",a:["Обжечь хорусовое растение","Скрафтить из плодов хоруса","Соединить кварц и обсидиан","Найти в крепости Незера"],c:1,m:"https://minecraft.wiki/images/Purpur_Block.png",why:"Очищенный плод хоруса можно превратить в пурпурные блоки."},
+ {q:"Какое зачарование позволяет ходить по песку душ быстрее?",a:["Подводная ходьба","Скорость души","Невесомость","Шипы"],c:1,m:"https://minecraft.wiki/images/Soul_Speed_Enchanted_Book.gif",why:"Скорость души ускоряет движение по песку и почве душ."}
+];
+let index=0,hearts=3,score=0,locked=false,character="steve",typingTimer=null;
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
+function sound(kind="click"){
+ try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);let now=ctx.currentTime;
+ const notes=kind==="good"?[660,880,1100]:kind==="bad"?[170,120]:[520,390];
+ notes.forEach((f,i)=>{o.frequency.setValueAtTime(f,now+i*.075);g.gain.setValueAtTime(.0001,now+i*.075);g.gain.exponentialRampToValueAtTime(.12,now+i*.075+.012);g.gain.exponentialRampToValueAtTime(.0001,now+i*.075+.09)});
+ o.type="square";o.start();o.stop(now+notes.length*.08+.1);o.onended=()=>ctx.close()
+ }catch(e){}
+}
+function typeText(text){clearInterval(typingTimer);$('questionText').textContent="";let i=0;typingTimer=setInterval(()=>{$('questionText').textContent+=text[i++]||"";if(i>=text.length)clearInterval(typingTimer)},22)}
+function heartsUI(){$('hearts').innerHTML=Array.from({length:3},(_,i)=>`<span class="${i>=hearts?'lost':''}">♥</span>`).join(" ")}
+function loadQuestion(){
+ locked=false;$('nextBtn').hidden=true;$('feedback').textContent="";
+ $('counter').textContent=`ВОПРОС ${index+1} / ${questions.length}`;$('xp').style.width=`${index/questions.length*100}%`;
+ heartsUI();const q=questions[index];$('mobImg').src=q.m;$('mobImg').alt="Иллюстрация к вопросу";
+ typeText(q.q);const box=$('answers');box.innerHTML="";
+ q.a.forEach((answer,i)=>{const b=document.createElement('button');b.className='mc-btn answer';b.textContent=`${["A","B","C","D"][i]}. ${answer}`;b.addEventListener('click',()=>choose(i,b));box.appendChild(b)});
+}
+function choose(choice,button){
+ if(locked)return;locked=true;sound("click");const q=questions[index],buttons=[...$('answers').children];
+ buttons.forEach(b=>b.disabled=true);
+ if(choice===q.c){score++;button.classList.add('correct');$('feedback').textContent="✦ Верно! + XP  "+q.why;sound("good")}
+ else{hearts--;button.classList.add('wrong');buttons[q.c].classList.add('correct');$('feedback').textContent="Не совсем! "+q.why;sound("bad");heartsUI()}
+ $('xp').style.width=`${(index+1)/questions.length*100}%`;$('nextBtn').hidden=false;
+ $('nextBtn').textContent=index===questions.length-1||hearts===0?"ЗАВЕРШИТЬ":"ДАЛЬШЕ ▶";
+}
+function finish(){
+ clearInterval(typingTimer);$('resultImg').src=`https://mc-heads.net/body/${character==="steve"?"Steve":"Alex"}/160`;
+ $('score').textContent=`${score} / ${questions.length} правильных ответов`;
+ let rank,msg;if(score>=10){rank="АЛМАЗНЫЙ МАСТЕР";msg="Легендарно! Даже Эндер-дракон впечатлён."}else if(score>=7){rank="ЗОЛОТОЙ ИССЛЕДОВАТЕЛЬ";msg="Отличный результат. Мир Minecraft почти разгадан!"}else if(score>=4){rank="ЖЕЛЕЗНЫЙ ИСКАТЕЛЬ";msg="Неплохо! Ещё немного практики — и ты станешь профи."}else{rank="ДЕРЕВЯННЫЙ НОВИЧОК";msg="Каждый мастер начинал с дерева. Время отправляться на шахту!"}
+ $('rank').textContent=rank;$('resultMessage').textContent=msg;show('result');if(score>=7)fireworks();
+}
+function fireworks(){
+ const root=$('particles');root.innerHTML="";for(let i=0;i<75;i++){const p=document.createElement('i');p.className='particle';p.style.left=(35+Math.random()*30)+'%';p.style.top=(22+Math.random()*28)+'%';p.style.background=['#f5d547','#4bd65a','#5daaff','#e66bff','#fff'][i%5];p.style.setProperty('--dx',(Math.random()*440-220)+'px');p.style.setProperty('--dy',(Math.random()*420-210)+'px');p.style.animationDelay=(Math.random()*.5)+'s';root.appendChild(p)}setTimeout(()=>root.innerHTML="",2400)
+}
+document.querySelectorAll('[data-char]').forEach(btn=>btn.addEventListener('click',()=>{sound();character=btn.dataset.char;document.querySelectorAll('[data-char]').forEach(b=>b.classList.toggle('selected',b===btn));$('heroImg').src=`https://mc-heads.net/body/${character==="steve"?"Steve":"Alex"}/160`}));
+$('startBtn').addEventListener('click',()=>{sound();index=0;hearts=3;score=0;show('quiz');loadQuestion()});
+$('nextBtn').addEventListener('click',()=>{sound();if(hearts===0||index===questions.length-1){finish()}else{index++;loadQuestion()}});
+$('restartBtn').addEventListener('click',()=>{sound();$('particles').innerHTML="";index=0;hearts=3;score=0;show('start')});
+document.querySelectorAll('button').forEach(b=>{if(!b.id&&!b.dataset.char)b.addEventListener('click',()=>sound())});
+
+// Procedural block-world backdrop: crisp pixel-art grass, dirt and stone tiles.
+const canvas=$('world'),ctx=canvas.getContext('2d');let seed=721;
+function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function drawWorld(){
+ const scale=4,w=Math.ceil(innerWidth/scale),h=Math.ceil(innerHeight/scale);
+ canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false;
+ const tile=16;
+ for(let y=0;y<h;y+=tile)for(let x=0;x<w;x+=tile){
+  const n=rand();let base;
+  if(y<h*.34)base=n>.76?'#303b42':n>.4?'#28343b':'#222c34';
+  else if(y<h*.42)base=n>.7?'#456c36':n>.35?'#527d3e':'#3e642f';
+  else base=n>.72?'#665b50':n>.35?'#514c49':'#454448';
+  ctx.fillStyle=base;ctx.fillRect(x,y,tile,tile);
+  for(let k=0;k<8;k++){ctx.fillStyle=y<h*.42?(rand()>.5?'#71964c':'#314d2c'):(rand()>.5?'#77716b':'#34383d');ctx.fillRect(x+Math.floor(rand()*tile),y+Math.floor(rand()*tile),2+Math.floor(rand()*4),2+Math.floor(rand()*4))}
+  ctx.strokeStyle='rgba(0,0,0,.13)';ctx.strokeRect(x,y,tile,tile);
+ }
+}
+drawWorld();addEventListener('resize',drawWorld);
+</script>
+</body>
+</html>
